@@ -876,6 +876,10 @@ def model_to_openstudio(
             os_space = space_map[room.identifier]
             os_space.setThermalZone(os_zone)
             zone_map[room.identifier] = os_zone
+        # a room named after its zone is renamed by resolve_zones (eg. "Zone_Space0")
+        # but boundary conditions of adjacent rooms still use the original identifier
+        if zone_id not in zone_map:
+            zone_map[zone_id] = os_zone
         if mult != 1:
             os_zone.setMultiplier(mult)
         os_zone.setCeilingHeight(ceil_hgt)
@@ -994,7 +998,10 @@ def model_to_openstudio(
                         adj_room = face.boundary_condition.boundary_condition_objects[-1]
                         target_zone = zone_map[room.identifier]
                         source_zone = zone_map[adj_room]
-                        air_mixing_to_openstudio(face, target_zone, source_zone, os_model)
+                        # rooms in the same zone already share one air volume
+                        if target_zone.handle() != source_zone.handle():
+                            air_mixing_to_openstudio(
+                                face, target_zone, source_zone, os_model)
                     except AttributeError as e:
                         raise ValueError(
                             'Face "{}" is an Air Boundary but lacks a Surface boundary '
