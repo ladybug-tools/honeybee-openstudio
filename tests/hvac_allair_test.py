@@ -146,3 +146,52 @@ def test_hvac_furnace():
     plant_loops = os_model.getPlantLoops()
     assert os_vector_len(air_loops) == 2
     assert os_vector_len(plant_loops) == 0
+
+
+def _chiller_psz(identifier, equipment):
+    """Exercise the translator with the equipment names proposed in Energy #1188."""
+    if equipment in PSZ.EQUIPMENT_TYPES:
+        return PSZ(identifier, equipment_type=equipment)
+
+    # Older supported Energy releases predate these names. Extend only the
+    # test input, without changing the installed PSZ class or the translator.
+    class ChillerPSZ(PSZ):
+        __slots__ = ()
+        EQUIPMENT_TYPES = PSZ.EQUIPMENT_TYPES + (
+            'PSZAC_Chiller_Boiler', 'PSZAC_Chiller_ElectricCoil')
+
+    return ChillerPSZ(identifier, equipment_type=equipment)
+
+
+def test_psz_chiller():
+    for equipment in ('PSZAC_Chiller_Boiler', 'PSZAC_Chiller_ElectricCoil'):
+        system = _chiller_psz('Example', equipment)
+        rooms = [Room.from_box('Office_{}'.format(i), origin=Point3D(i * 5, 0, 0))
+                 for i in range(2)]
+        for room in rooms:
+            room.properties.energy.program_type = office_program
+            room.properties.energy.hvac = system
+        model = model_to_openstudio(Model('Example', rooms))
+        assert os_vector_len(model.getAirLoopHVACs()) == 2
+        assert os_vector_len(model.getChillerElectricEIRs()) == 1
+        assert os_vector_len(model.getCoilCoolingWaters()) == 2
+        boiler = equipment.endswith('Boiler')
+        assert os_vector_len(model.getBoilerHotWaters()) == int(boiler)
+        assert os_vector_len(model.getCoilHeatingWaters()) == (2 if boiler else 0)
+        for loop in model.getAirLoopHVACs():
+            assert os_vector_len(loop.thermalZones()) == 1
+            assert loop.sizingSystem().typeofLoadtoSizeOn() == 'Sensible'
+        assert os_vector_len(model.getAirTerminalSingleDuctConstantVolumeNoReheats()) == 2
+
+
+def test_psz_chiller_district_separation():
+    rooms = [Room.from_box('Room_{}'.format(i), origin=Point3D(i * 5, 0, 0))
+             for i in range(2)]
+    for room, equipment in zip(rooms, ('PSZAC_DCW_ElectricCoil',
+                                       'PSZAC_Chiller_ElectricCoil')):
+        room.properties.energy.program_type = office_program
+        room.properties.energy.hvac = _chiller_psz(equipment, equipment)
+    model = model_to_openstudio(Model('Mixed', rooms))
+    assert os_vector_len(model.getChillerElectricEIRs()) == 1
+    assert os_vector_len(model.getDistrictCoolings()) == 1
+    assert os_vector_len(model.getPlantLoops()) == 2
