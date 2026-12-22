@@ -148,9 +148,24 @@ def test_hvac_furnace():
     assert os_vector_len(plant_loops) == 0
 
 
+def _chiller_psz(identifier, equipment):
+    """Exercise the translator with the equipment names proposed in Energy #1188."""
+    if equipment in PSZ.EQUIPMENT_TYPES:
+        return PSZ(identifier, equipment_type=equipment)
+
+    # Older supported Energy releases predate these names. Extend only the
+    # test input, without changing the installed PSZ class or the translator.
+    class ChillerPSZ(PSZ):
+        __slots__ = ()
+        EQUIPMENT_TYPES = PSZ.EQUIPMENT_TYPES + (
+            'PSZAC_Chiller_Boiler', 'PSZAC_Chiller_ElectricCoil')
+
+    return ChillerPSZ(identifier, equipment_type=equipment)
+
+
 def test_psz_chiller():
     for equipment in ('PSZAC_Chiller_Boiler', 'PSZAC_Chiller_ElectricCoil'):
-        system = PSZ('Example', equipment_type=equipment)
+        system = _chiller_psz('Example', equipment)
         rooms = [Room.from_box('Office_{}'.format(i), origin=Point3D(i * 5, 0, 0))
                  for i in range(2)]
         for room in rooms:
@@ -175,7 +190,7 @@ def test_psz_chiller_district_separation():
     for room, equipment in zip(rooms, ('PSZAC_DCW_ElectricCoil',
                                        'PSZAC_Chiller_ElectricCoil')):
         room.properties.energy.program_type = office_program
-        room.properties.energy.hvac = PSZ(equipment, equipment_type=equipment)
+        room.properties.energy.hvac = _chiller_psz(equipment, equipment)
     model = model_to_openstudio(Model('Mixed', rooms))
     assert os_vector_len(model.getChillerElectricEIRs()) == 1
     assert os_vector_len(model.getDistrictCoolings()) == 1
