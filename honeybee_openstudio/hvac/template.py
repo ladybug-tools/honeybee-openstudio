@@ -69,6 +69,11 @@ def template_hvac_to_openstudio(hvac, os_zones, os_model):
     dcv = getattr(hvac, 'demand_controlled_ventilation', False)
     doas_type = 'DOAS' if not dcv else 'DOAS with DCV'
     air_loop = None  # will be returned from HVAC creation
+    if isinstance(hvac, _AllAirBase):
+        vent_avail_sch = hvac.vent_availability_schedule.identifier \
+            if hvac.vent_availability_schedule else None
+    else:
+        vent_avail_sch = None
 
     # add the HVAC system equipment using the equipment type
     # system type naming convention:
@@ -543,13 +548,17 @@ def template_hvac_to_openstudio(hvac, os_zones, os_model):
     elif isinstance(hvac, ForcedAirFurnace):
         if equip == 'Furnace':
             # includes ventilation, whereas residential forced air furnace does not.
-            model_add_hvac_system(os_model, 'Forced Air Furnace', 'NaturalGas',
-                                  None, None, heated_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'Forced Air Furnace', 'NaturalGas',
+                None, None, heated_zones,
+                vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'Furnace_Electric':
             # includes ventilation, whereas residential forced air furnace does not.
-            model_add_hvac_system(os_model, 'Forced Air Furnace', 'Electricity',
-                                  None, None, heated_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'Forced Air Furnace', 'Electricity',
+                None, None, heated_zones,
+                vent_availability_schedule=vent_avail_sch)
 
     elif isinstance(hvac, GasUnitHeater):
         if equip == 'GasHeaters':
@@ -747,152 +756,177 @@ def template_hvac_to_openstudio(hvac, os_zones, os_model):
 
     elif isinstance(hvac, PSZ):
         if equip == 'PSZAC_ElectricBaseboard':
-            air_loop = model_add_hvac_system(os_model, 'PSZ-AC', None, None,
-                                             'Electricity', system_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PSZ-AC', None, None, 'Electricity', system_zones,
+                vent_availability_schedule=vent_avail_sch)
             model_add_hvac_system(os_model, 'Baseboards', 'Electricity',
                                   None, None, heated_zones)
 
         elif equip == 'PSZAC_BoilerBaseboard':
-            air_loop = model_add_hvac_system(os_model, 'PSZ-AC', None, None,
-                                             'Electricity', system_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PSZ-AC', None, None, 'Electricity', system_zones,
+                vent_availability_schedule=vent_avail_sch)
             model_add_hvac_system(os_model, 'Baseboards', 'NaturalGas',
                                   None, None, heated_zones)
 
         elif equip == 'PSZAC_DHWBaseboard':
-            air_loop = model_add_hvac_system(os_model, 'PSZ-AC', None, None,
-                                             'Electricity', system_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PSZ-AC', None, None, 'Electricity', system_zones,
+                vent_availability_schedule=vent_avail_sch)
             model_add_hvac_system(os_model, 'Baseboards', 'DistrictHeating',
                                   None, None, heated_zones)
 
         elif equip == 'PSZAC_GasHeaters':
-            air_loop = model_add_hvac_system(os_model, 'PSZ-AC', None, None,
-                                             'Electricity', system_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PSZ-AC', None, None, 'Electricity', system_zones,
+                vent_availability_schedule=vent_avail_sch)
             model_add_hvac_system(os_model, 'Unit Heaters', 'NaturalGas',
                                   None, None, heated_zones)
 
         elif equip == 'PSZAC_ElectricCoil':
-            air_loop = model_add_hvac_system(os_model, 'PSZ-AC', None, 'Electricity',
-                                             'Electricity', system_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PSZ-AC', None, 'Electricity', 'Electricity', system_zones,
+                vent_availability_schedule=vent_avail_sch)
             # use 'Baseboard electric' for heated only zones
             model_add_hvac_system(os_model, 'Baseboards', 'Electricity',
                                   None, None, heated_only_zones)
 
         elif equip == 'PSZAC_GasCoil':
-            air_loop = model_add_hvac_system(os_model, 'PSZ-AC', None, 'NaturalGas',
-                                             'Electricity', system_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PSZ-AC', None, 'NaturalGas', 'Electricity', system_zones,
+                vent_availability_schedule=vent_avail_sch)
             # use 'Baseboard electric' for heated only zones
             model_add_hvac_system(os_model, 'Baseboards', 'Electricity',
                                   None, None, heated_only_zones)
 
         elif equip == 'PSZAC_Boiler':
-            air_loop = model_add_hvac_system(os_model, 'PSZ-AC', 'NaturalGas', None,
-                                             'Electricity', system_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PSZ-AC', 'NaturalGas', None, 'Electricity', system_zones,
+                vent_availability_schedule=vent_avail_sch)
             # use 'Baseboard gas boiler' for heated only zones
             model_add_hvac_system(os_model, 'Baseboards', 'NaturalGas',
                                   None, None, heated_only_zones)
 
         elif equip == 'PSZAC_ASHP':
-            air_loop = model_add_hvac_system(os_model, 'PSZ-AC', 'AirSourceHeatPump',
-                                             None, 'Electricity', system_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PSZ-AC', 'AirSourceHeatPump', None, 'Electricity',
+                system_zones, vent_availability_schedule=vent_avail_sch)
             # use 'Baseboard central air source heat pump' for heated only zones
             model_add_hvac_system(os_model, 'Baseboards', 'AirSourceHeatPump',
                                   None, None, heated_only_zones)
 
         elif equip == 'PSZAC_DHW':
-            air_loop = model_add_hvac_system(os_model, 'PSZ-AC', 'DistrictHeating',
-                                             None, 'Electricity', system_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PSZ-AC', 'DistrictHeating', None, 'Electricity', system_zones,
+                vent_availability_schedule=vent_avail_sch)
             # use 'Baseboard district hot water' for heated only zones
             model_add_hvac_system(os_model, 'Baseboards', 'DistrictHeating',
                                   None, None, heated_only_zones)
 
         elif equip == 'PSZAC':
-            air_loop = model_add_hvac_system(os_model, 'PSZ-AC', None, None,
-                                             'Electricity', cooled_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PSZ-AC', None, None, 'Electricity', cooled_zones,
+                vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'PSZAC_DCW_ElectricBaseboard':
-            air_loop = model_add_hvac_system(os_model, 'PSZ-AC', None, None,
-                                             'DistrictCooling', system_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PSZ-AC', None, None, 'DistrictCooling', system_zones,
+                vent_availability_schedule=vent_avail_sch)
             model_add_hvac_system(os_model, 'Baseboards', 'Electricity',
                                   None, None, heated_zones)
 
         elif equip == 'PSZAC_DCW_BoilerBaseboard':
-            air_loop = model_add_hvac_system(os_model, 'PSZ-AC', None, None,
-                                             'DistrictCooling', system_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PSZ-AC', None, None, 'DistrictCooling', system_zones,
+                vent_availability_schedule=vent_avail_sch)
             model_add_hvac_system(os_model, 'Baseboards', 'NaturalGas',
                                   None, None, heated_zones)
 
         elif equip == 'PSZAC_DCW_GasHeaters':
-            air_loop = model_add_hvac_system(os_model, 'PSZ-AC', None, None,
-                                             'DistrictCooling', system_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PSZ-AC', None, None, 'DistrictCooling', system_zones,
+                vent_availability_schedule=vent_avail_sch)
             model_add_hvac_system(os_model, 'Unit Heaters', 'NaturalGas',
                                   None, None, heated_zones)
 
         elif equip == 'PSZAC_DCW_ElectricCoil':
-            air_loop = model_add_hvac_system(os_model, 'PSZ-AC', None, 'Electricity',
-                                             'DistrictCooling', system_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PSZ-AC', None, 'Electricity', 'DistrictCooling', system_zones,
+                vent_availability_schedule=vent_avail_sch)
             # use 'Baseboard electric' for heated only zones
             model_add_hvac_system(os_model, 'Baseboards', 'Electricity',
                                   None, None, heated_only_zones)
 
         elif equip == 'PSZAC_DCW_GasCoil':
-            air_loop = model_add_hvac_system(os_model, 'PSZ-AC', None, 'NaturalGas',
-                                             'DistrictCooling', system_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PSZ-AC', None, 'NaturalGas', 'DistrictCooling', system_zones,
+                vent_availability_schedule=vent_avail_sch)
             # use 'Baseboard electric' for heated only zones
             model_add_hvac_system(os_model, 'Baseboards', 'Electricity',
                                   None, None, heated_only_zones)
 
         elif equip == 'PSZAC_DCW_Boiler':
-            air_loop = model_add_hvac_system(os_model, 'PSZ-AC', 'NaturalGas', None,
-                                             'DistrictCooling', system_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PSZ-AC', 'NaturalGas', None, 'DistrictCooling', system_zones,
+                vent_availability_schedule=vent_avail_sch)
             # use 'Baseboard gas boiler' for heated only zones
             model_add_hvac_system(os_model, 'Baseboards', 'NaturalGas',
                                   None, None, heated_only_zones)
 
         elif equip == 'PSZAC_DCW_ASHP':
-            air_loop = model_add_hvac_system(os_model, 'PSZ-AC', 'AirSourceHeatPump',
-                                             None, 'DistrictCooling', system_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PSZ-AC', 'AirSourceHeatPump', None, 'DistrictCooling',
+                system_zones, vent_availability_schedule=vent_avail_sch)
             # use 'Baseboard central air source heat pump' for heated only zones
             model_add_hvac_system(os_model, 'Baseboards', 'AirSourceHeatPump',
                                   None, None, heated_only_zones)
 
         elif equip == 'PSZAC_DCW_DHW':
-            air_loop = model_add_hvac_system(os_model, 'PSZ-AC', 'DistrictHeating',
-                                             None, 'DistrictCooling', system_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PSZ-AC', 'DistrictHeating', None, 'DistrictCooling',
+                system_zones, vent_availability_schedule=vent_avail_sch)
             # use 'Baseboard district hot water' for heated only zones
             model_add_hvac_system(os_model, 'Baseboards', 'DistrictHeating',
                                   None, None, heated_only_zones)
 
         elif equip == 'PSZAC_DCW':
-            air_loop = model_add_hvac_system(os_model, 'PSZ-AC', None, None,
-                                             'DistrictCooling', cooled_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PSZ-AC', None, None, 'DistrictCooling', cooled_zones,
+                vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'PSZHP':
-            air_loop = model_add_hvac_system(os_model, 'PSZ-HP', 'Electricity', None,
-                                             'Electricity', system_zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PSZ-HP', 'Electricity', None, 'Electricity', system_zones,
+                vent_availability_schedule=vent_avail_sch)
             # use 'Baseboard electric' for heated only zones
             model_add_hvac_system(os_model, 'Baseboards', 'Electricity',
                                   None, None, heated_only_zones)
 
     elif isinstance(hvac, PVAV):  # PVAV systems by default use a DX coil for cooling
         if equip == 'PVAV_Boiler':
-            air_loop = model_add_hvac_system(os_model, 'PVAV Reheat', 'NaturalGas',
-                                             'NaturalGas', 'Electricity', zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PVAV Reheat', 'NaturalGas', 'NaturalGas', 'Electricity',
+                zones, vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'PVAV_ASHP':
-            air_loop = model_add_hvac_system(os_model, 'PVAV Reheat', 'AirSourceHeatPump',
-                                             'AirSourceHeatPump', 'Electricity', zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PVAV Reheat', 'AirSourceHeatPump', 'AirSourceHeatPump',
+                'Electricity', zones, vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'PVAV_DHW':
-            air_loop = model_add_hvac_system(os_model, 'PVAV Reheat', 'DistrictHeating',
-                                             'DistrictHeating', 'Electricity', zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PVAV Reheat', 'DistrictHeating', 'DistrictHeating',
+                'Electricity', zones, vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'PVAV_PFP':
-            air_loop = model_add_hvac_system(os_model, 'PVAV PFP Boxes', 'Electricity',
-                                             'Electricity', 'Electricity', zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PVAV PFP Boxes', 'Electricity', 'Electricity', 'Electricity',
+                zones, vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'PVAV_BoilerElectricReheat':
-            air_loop = model_add_hvac_system(os_model, 'PVAV Reheat', 'Gas',
-                                             'Electricity', 'Electricity', zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'PVAV Reheat', 'Gas', 'Electricity', 'Electricity', zones,
+                vent_availability_schedule=vent_avail_sch)
 
     elif isinstance(hvac, Residential):  # all residential systems have no ventilation
         if equip == 'ResidentialAC_ElectricBaseboard':
@@ -941,69 +975,84 @@ def template_hvac_to_openstudio(hvac, os_zones, os_model):
 
     elif isinstance(hvac, VAV):
         if equip == 'VAV_Chiller_Boiler':
-            air_loop = model_add_hvac_system(os_model, 'VAV Reheat', 'NaturalGas',
-                                             'NaturalGas', 'Electricity', zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'VAV Reheat', 'NaturalGas', 'NaturalGas', 'Electricity', zones,
+                vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'VAV_Chiller_ASHP':
-            air_loop = model_add_hvac_system(os_model, 'VAV Reheat', 'AirSourceHeatPump',
-                                             'AirSourceHeatPump', 'Electricity', zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'VAV Reheat', 'AirSourceHeatPump', 'AirSourceHeatPump',
+                'Electricity', zones, vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'VAV_Chiller_DHW':
-            air_loop = model_add_hvac_system(os_model, 'VAV Reheat', 'DistrictHeating',
-                                             'DistrictHeating', 'Electricity', zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'VAV Reheat', 'DistrictHeating', 'DistrictHeating',
+                'Electricity', zones, vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'VAV_Chiller_PFP':
-            air_loop = model_add_hvac_system(os_model, 'VAV PFP Boxes', 'NaturalGas',
-                                             'NaturalGas', 'Electricity', zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'VAV PFP Boxes', 'NaturalGas', 'NaturalGas', 'Electricity',
+                zones, vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'VAV_Chiller_GasCoil':
-            air_loop = model_add_hvac_system(os_model, 'VAV Gas Reheat', 'NaturalGas',
-                                             'NaturalGas', 'Electricity', zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'VAV Gas Reheat', 'NaturalGas', 'NaturalGas', 'Electricity',
+                zones, vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'VAV_ACChiller_Boiler':
-            air_loop = model_add_hvac_system(os_model, 'VAV Reheat', 'NaturalGas',
-                                             'NaturalGas', 'Electricity', zones,
-                                             chilled_water_loop_cooling_type='AirCooled')
+            air_loop = model_add_hvac_system(
+                os_model, 'VAV Reheat', 'NaturalGas', 'NaturalGas', 'Electricity', zones,
+                chilled_water_loop_cooling_type='AirCooled',
+                vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'VAV_ACChiller_ASHP':
-            air_loop = model_add_hvac_system(os_model, 'VAV Reheat', 'AirSourceHeatPump',
-                                             'AirSourceHeatPump', 'Electricity', zones,
-                                             chilled_water_loop_cooling_type='AirCooled')
+            air_loop = model_add_hvac_system(
+                os_model, 'VAV Reheat', 'AirSourceHeatPump', 'AirSourceHeatPump',
+                'Electricity', zones, chilled_water_loop_cooling_type='AirCooled',
+                vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'VAV_ACChiller_DHW':
-            air_loop = model_add_hvac_system(os_model, 'VAV Reheat', 'DistrictHeating',
-                                             'DistrictHeating', 'Electricity', zones,
-                                             chilled_water_loop_cooling_type='AirCooled')
+            air_loop = model_add_hvac_system(
+                os_model, 'VAV Reheat', 'DistrictHeating', 'DistrictHeating',
+                'Electricity', zones, chilled_water_loop_cooling_type='AirCooled',
+                vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'VAV_ACChiller_PFP':
-            air_loop = model_add_hvac_system(os_model, 'VAV PFP Boxes', 'NaturalGas',
-                                             'NaturalGas', 'Electricity', zones,
-                                             chilled_water_loop_cooling_type='AirCooled')
+            air_loop = model_add_hvac_system(
+                os_model, 'VAV PFP Boxes', 'NaturalGas', 'NaturalGas', 'Electricity',
+                zones, chilled_water_loop_cooling_type='AirCooled',
+                vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'VAV_ACChiller_GasCoil':
-            air_loop = model_add_hvac_system(os_model, 'VAV Gas Reheat', 'NaturalGas',
-                                             'NaturalGas', 'Electricity', zones,
-                                             chilled_water_loop_cooling_type='AirCooled')
+            air_loop = model_add_hvac_system(
+                os_model, 'VAV Gas Reheat', 'NaturalGas', 'NaturalGas', 'Electricity',
+                zones, chilled_water_loop_cooling_type='AirCooled',
+                vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'VAV_DCW_Boiler':
-            air_loop = model_add_hvac_system(os_model, 'VAV Reheat', 'NaturalGas',
-                                             'NaturalGas', 'DistrictCooling', zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'VAV Reheat', 'NaturalGas', 'NaturalGas', 'DistrictCooling',
+                zones, vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'VAV_DCW_ASHP':
-            air_loop = model_add_hvac_system(os_model, 'VAV Reheat', 'AirSourceHeatPump',
-                                             'AirSourceHeatPump', 'DistrictCooling', zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'VAV Reheat', 'AirSourceHeatPump', 'AirSourceHeatPump',
+                'DistrictCooling', zones, vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'VAV_DCW_DHW':
-            air_loop = model_add_hvac_system(os_model, 'VAV Reheat', 'DistrictHeating',
-                                             'DistrictHeating', 'DistrictCooling', zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'VAV Reheat', 'DistrictHeating', 'DistrictHeating',
+                'DistrictCooling', zones, vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'VAV_DCW_PFP':
-            air_loop = model_add_hvac_system(os_model, 'VAV PFP Boxes', 'NaturalGas',
-                                             'NaturalGas', 'DistrictCooling', zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'VAV PFP Boxes', 'NaturalGas', 'NaturalGas',
+                'DistrictCooling', zones, vent_availability_schedule=vent_avail_sch)
 
         elif equip == 'VAV_DCW_GasCoil':
-            air_loop = model_add_hvac_system(os_model, 'VAV Gas Reheat', 'NaturalGas',
-                                             'NaturalGas', 'DistrictCooling', zones)
+            air_loop = model_add_hvac_system(
+                os_model, 'VAV Gas Reheat', 'NaturalGas', 'NaturalGas',
+                'DistrictCooling', zones, vent_availability_schedule=vent_avail_sch)
 
     elif isinstance(hvac, VRF):
         if equip == 'VRF':
@@ -1099,8 +1148,9 @@ def template_hvac_to_openstudio(hvac, os_zones, os_model):
         # assign the properties that are specific to All-Air systems
         if isinstance(hvac, _AllAirBase):
             for os_air_loop in os_air_loops:
-                # set the loop to always be available
-                os_air_loop.setAvailabilitySchedule(always_avail)
+                if vent_avail_sch is None:
+                    # set the loop to always be available
+                    os_air_loop.setAvailabilitySchedule(always_avail)
                 # assign the economizer
                 oasys = os_air_loop.airLoopHVACOutdoorAirSystem()
                 if oasys.is_initialized():
@@ -1188,35 +1238,45 @@ def template_hvac_to_openstudio(hvac, os_zones, os_model):
                 _add_humidifier(os_model, os_air_loop)
 
         # set the outdoor air controller to respect room-level ventilation schedules
-        oa_sch, oa_sch_name, = None, None
-        for i, zone in enumerate(zones):
-            oa_spec = zone.spaces()[0].designSpecificationOutdoorAir()
-            if oa_spec.is_initialized():
-                oa_spec = oa_spec.get()
-                space_oa_sch = oa_spec.outdoorAirFlowRateFractionSchedule()
-                if space_oa_sch.is_initialized():
-                    space_oa_sch = space_oa_sch.get()
-                    space_oa_sch_name = space_oa_sch.nameString()
-                    if i == 0 or space_oa_sch_name == oa_sch_name:
-                        oa_sch, oa_sch_name = space_oa_sch, space_oa_sch_name
-                    else:  # different schedules across zones; just use constant max
-                        oa_sch = None
-        oa_sch = always_avail if oa_sch is None else oa_sch
-        for os_air_loop in os_air_loops:
-            oasys = os_air_loop.airLoopHVACOutdoorAirSystem()
-            if oasys.is_initialized():
-                os_oasys = oasys.get()
-                oactrl = os_oasys.getControllerOutdoorAir()
-                oactrl.resetMinimumFractionofOutdoorAirSchedule()
-                oactrl.setMinimumOutdoorAirSchedule(oa_sch)
+        if vent_avail_sch is None:
+            oa_sch, oa_sch_name, = None, None
+            for i, zone in enumerate(zones):
+                oa_spec = zone.spaces()[0].designSpecificationOutdoorAir()
+                if oa_spec.is_initialized():
+                    oa_spec = oa_spec.get()
+                    space_oa_sch = oa_spec.outdoorAirFlowRateFractionSchedule()
+                    if space_oa_sch.is_initialized():
+                        space_oa_sch = space_oa_sch.get()
+                        space_oa_sch_name = space_oa_sch.nameString()
+                        if i == 0 or space_oa_sch_name == oa_sch_name:
+                            oa_sch, oa_sch_name = space_oa_sch, space_oa_sch_name
+                        else:  # different schedules across zones; just use constant max
+                            oa_sch = None
+            oa_sch = always_avail if oa_sch is None else oa_sch
+            for os_air_loop in os_air_loops:
+                oasys = os_air_loop.airLoopHVACOutdoorAirSystem()
+                if oasys.is_initialized():
+                    os_oasys = oasys.get()
+                    oactrl = os_oasys.getControllerOutdoorAir()
+                    oactrl.resetMinimumFractionofOutdoorAirSchedule()
+                    oactrl.setMinimumOutdoorAirSchedule(oa_sch)
 
     # if the systems are PTAC and there is ventilation, ensure the system includes it
     if isinstance(hvac, PTAC):
+        v_avail_sch = None
+        if hvac.vent_availability_schedule is not None:
+            sch_id = hvac.vent_availability_schedule.identifier
+            schedule = os_model.getScheduleByName(sch_id)
+            if schedule.is_initialized():
+                v_avail_sch = schedule.get()
         if hvac.sensible_heat_recovery != 0 or hvac.latent_heat_recovery != 0:
             # bring the ventilation air through an ERV
             os_ervs = model_add_zone_erv(
                 os_model, zones, hvac.sensible_heat_recovery, hvac.latent_heat_recovery
             )
+            if v_avail_sch is not None:
+                for os_erv in os_ervs:
+                    os_erv.setAvailabilitySchedule(v_avail_sch)
         else:  # bring the ventilation air through the PTAC's heating/cooling coils
             always_on = os_model.alwaysOnDiscreteSchedule()
             for zone in zones:
@@ -1226,11 +1286,14 @@ def template_hvac_to_openstudio(hvac, os_zones, os_model):
                     if thermal_zone_get_outdoor_airflow_rate(zone) == 0:
                         continue  # no ventilation to adjust for
                     # get any ventilation schedules
-                    vent_sched = always_on
-                    out_air = out_air.get()
-                    air_sch = out_air.outdoorAirFlowRateFractionSchedule()
-                    if air_sch.is_initialized():
-                        vent_sched = air_sch.get()
+                    if v_avail_sch is None:
+                        vent_sched = always_on
+                        out_air = out_air.get()
+                        air_sch = out_air.outdoorAirFlowRateFractionSchedule()
+                        if air_sch.is_initialized():
+                            vent_sched = air_sch.get()
+                    else:
+                        vent_sched = v_avail_sch
                     # get the PTAC object
                     ptac = None
                     for equip in zone.equipment():
