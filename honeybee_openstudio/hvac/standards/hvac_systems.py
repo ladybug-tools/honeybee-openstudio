@@ -2493,7 +2493,7 @@ def model_add_psz_ac(
             unitary_system.setSupplyAirFanOperatingModeSchedule(
                 model.alwaysOffDiscreteSchedule())
         else:  # constant volume operation
-            unitary_system.setSupplyAirFanOperatingModeSchedule(hvac_op_sch)
+            unitary_system.setSupplyAirFanOperatingModeSchedule(oa_damper_sch)
 
         # add the OA system
         oa_controller = openstudio_model.ControllerOutdoorAir(model)
@@ -4285,7 +4285,7 @@ def model_add_window_ac(model, thermal_zones):
 
 def model_add_furnace_central_ac(
     model, thermal_zones, heating=True, cooling=False, ventilation=False,
-    heating_type='NaturalGas'
+    heating_type='NaturalGas', oa_damper_sch=None
 ):
     """Adds a forced air furnace or central AC to each zone.
 
@@ -4302,7 +4302,11 @@ def model_add_furnace_central_ac(
         cooling: [Boolean] if true, the unit will include a DX cooling coil.
         ventilation: [Boolean] if true, the unit will include an OA intake.
         heating_type: [String] valid choices are NaturalGas, Gas, Electricity, Electric.
+        oa_damper_sch: [String] name of the oa damper schedule or None in which
+            case will be defaulted to always open when ventilation is True.
     """
+    # oa damper schedule
+    oa_damper_sch = model_add_schedule(model, oa_damper_sch)
 
     if heating and cooling:
         equip_name = 'Central Heating and AC'
@@ -4382,21 +4386,11 @@ def model_add_furnace_central_ac(
                 TEMPERATURE.to_unit([crank_case_max_temp_f], 'C', 'F')[0])
 
         # create fan
+        sub_c = 'Residential HVAC Fans' if not ventilation else 'Furnace Fans'
         fan = create_fan_by_name(
             model, 'Residential_HVAC_Fan', fan_name='{} Supply Fan'.format(loop_name),
-            end_use_subcategory='Residential HVAC Fans')
+            end_use_subcategory=sub_c)
         fan.setAvailabilitySchedule(model.alwaysOnDiscreteSchedule())
-
-        if ventilation:
-            # create outdoor air intake
-            oa_intake_controller = openstudio_model.ControllerOutdoorAir(model)
-            oa_intake_controller.setName('{} OA Controller'.format(loop_name))
-            oa_intake_controller.autosizeMinimumOutdoorAirFlowRate()
-            oa_intake_controller.resetEconomizerMinimumLimitDryBulbTemperature()
-            oa_intake = openstudio_model.AirLoopHVACOutdoorAirSystem(
-                model, oa_intake_controller)
-            oa_intake.setName('{} OA System'.format(loop_name))
-            oa_intake.addToNode(air_loop.supplyInletNode())
 
         # create unitary system (holds the coils and fan)
         unitary = openstudio_model.AirLoopHVACUnitarySystem(model)
@@ -4406,14 +4400,6 @@ def model_add_furnace_central_ac(
         unitary.setControllingZoneorThermostatLocation(zone)
         unitary.addToNode(air_loop.supplyInletNode())
 
-        # set flow rates during different conditions
-        if not heating:
-            unitary.setSupplyAirFlowRateDuringHeatingOperation(0.0)
-        if not cooling:
-            unitary.setSupplyAirFlowRateDuringCoolingOperation(0.0)
-        if not ventilation:
-            unitary.setSupplyAirFlowRateWhenNoCoolingorHeatingisRequired(0.0)
-
         # attach the coils and fan
         if htg_coil is not None:
             unitary.setHeatingCoil(htg_coil)
@@ -4421,7 +4407,45 @@ def model_add_furnace_central_ac(
             unitary.setCoolingCoil(clg_coil)
         unitary.setSupplyFan(fan)
         unitary.setFanPlacement('BlowThrough')
-        unitary.setSupplyAirFanOperatingModeSchedule(model.alwaysOffDiscreteSchedule())
+        if not ventilation:
+            unitary.setSupplyAirFanOperatingModeSchedule(model.alwaysOffDiscreteSchedule())
+        else:
+            if oa_damper_sch:
+                unitary.setSupplyAirFanOperatingModeSchedule(oa_damper_sch)
+            else:
+                unitary.setSupplyAirFanOperatingModeSchedule(model.alwaysOnDiscreteSchedule())
+
+        # create outdoor air intake if ventilation is specified
+        if ventilation:
+            oa_intake_controller = openstudio_model.ControllerOutdoorAir(model)
+            oa_intake_controller.setName('{} OA Controller'.format(loop_name))
+            oa_intake_controller.autosizeMinimumOutdoorAirFlowRate()
+            oa_intake_controller.resetEconomizerMinimumLimitDryBulbTemperature()
+            oa_intake = openstudio_model.AirLoopHVACOutdoorAirSystem(
+                model, oa_intake_controller)
+            oa_intake.setName('{} OA System'.format(loop_name))
+            oa_intake.addToNode(air_loop.supplyInletNode())
+
+        # set flow rates during different conditions
+        if not ventilation:
+            unitary.setSupplyAirFlowRateWhenNoCoolingorHeatingisRequired(0.0)
+            if not heating:
+                unitary.setSupplyAirFlowRateDuringHeatingOperation(0.0)
+            if not cooling:
+                unitary.setSupplyAirFlowRateDuringCoolingOperation(0.0)
+        else:
+            unitary.autosizeSupplyAirFlowRateDuringCoolingOperation()
+            unitary.autosizeSupplyAirFlowRateDuringHeatingOperation()
+            unitary.autosizeSupplyAirFlowRateWhenNoCoolingorHeatingisRequired()
+            # add a setpoint manager single zone reheat to control the supply air temperature
+            setpoint_mgr_single_zone_reheat = \
+                openstudio_model.SetpointManagerSingleZoneReheat(model)
+            setpoint_mgr_single_zone_reheat.setName(
+                '{} Setpoint Manager SZ Reheat'.format(zone_name))
+            setpoint_mgr_single_zone_reheat.setControlZone(zone)
+            setpoint_mgr_single_zone_reheat.setMinimumSupplyAirTemperature(12.8)
+            setpoint_mgr_single_zone_reheat.setMaximumSupplyAirTemperature(50.0)
+            setpoint_mgr_single_zone_reheat.addToNode(air_loop.supplyOutletNode())
 
         # create a diffuser
         if model.version() < openstudio.VersionString('2.7.0'):
@@ -5446,7 +5470,8 @@ def model_add_hvac_system(
     chilled_water_loop_cooling_type='WaterCooled',
     heat_pump_loop_cooling_type='EvaporativeFluidCooler',
     air_loop_heating_type='Water', air_loop_cooling_type='Water',
-    zone_equipment_ventilation=True, fan_coil_capacity_control_method='CyclingFan'
+    zone_equipment_ventilation=True, fan_coil_capacity_control_method='CyclingFan',
+    vent_availability_schedule=None
 ):
     """Add the a system type to the zones based on the specified template.
 
@@ -5510,6 +5535,10 @@ def model_add_hvac_system(
             * CyclingFan
             * VariableFanVariableFlow
             * VariableFanConstantFlow.
+
+        vent_availability_schedule: [String] Optional name of an On/Off discrete
+            schedule to specify when outdoor air dampers are closed and system
+            fans run only for heating/cooling loads.
 
     Returns:
         Returns True if successful, False if not.
@@ -5604,20 +5633,23 @@ def model_add_hvac_system(
             model, zones, cooling_type=cooling_type, chilled_water_loop=chilled_water_loop,
             hot_water_loop=hot_water_loop, heating_type=heating_type,
             supplemental_heating_type=supplemental_heating_type,
-            fan_location='DrawThrough', fan_type='ConstantVolume')
+            fan_location='DrawThrough', fan_type='ConstantVolume',
+            oa_damper_sch=vent_availability_schedule)
 
     elif system_type == 'PSZ-HP':
         air_loop = model_add_psz_ac(
             model, zones, system_name='PSZ-HP', cooling_type='Single Speed Heat Pump',
             heating_type='Single Speed Heat Pump', supplemental_heating_type='Electricity',
-            fan_location='DrawThrough', fan_type='ConstantVolume')
+            fan_location='DrawThrough', fan_type='ConstantVolume',
+            oa_damper_sch=vent_availability_schedule)
 
     elif system_type == 'PSZ-VAV':
         supplemental_heating_type = None if main_heat_fuel is None else 'Electricity'
         air_loop = model_add_psz_vav(
             model, zones, system_name='PSZ-VAV', heating_type=main_heat_fuel,
             supplemental_heating_type=supplemental_heating_type,
-            hvac_op_sch=None, oa_damper_sch=None)
+            hvac_op_sch=vent_availability_schedule,
+            oa_damper_sch=vent_availability_schedule)
 
     elif system_type == 'VRF':
         model_add_vrf(model, zones, ventilation=zone_equipment_ventilation)
@@ -5699,9 +5731,9 @@ def model_add_hvac_system(
             model, zones, heating=False, cooling=True, ventilation=False)
 
     elif system_type == 'Forced Air Furnace':
-        model_add_furnace_central_ac(
+        air_loop = model_add_furnace_central_ac(
             model, zones, heating=True, cooling=False, ventilation=True,
-            heating_type=main_heat_fuel)
+            heating_type=main_heat_fuel, oa_damper_sch=vent_availability_schedule)
 
     elif system_type == 'Residential Forced Air Furnace':
         model_add_furnace_central_ac(
@@ -5758,6 +5790,8 @@ def model_add_hvac_system(
         air_loop = model_add_vav_reheat(
             model, zones, heating_type=heating_type, reheat_type=reheat_type,
             hot_water_loop=hot_water_loop, chilled_water_loop=chilled_water_loop,
+            hvac_op_sch=vent_availability_schedule,
+            oa_damper_sch=vent_availability_schedule,
             fan_efficiency=0.62, fan_motor_efficiency=0.9, fan_pressure_rise=4.0)
 
     elif system_type == 'VAV No Reheat':
@@ -5785,6 +5819,8 @@ def model_add_hvac_system(
         air_loop = model_add_vav_reheat(
             model, zones, heating_type=heating_type, reheat_type=None,
             hot_water_loop=hot_water_loop, chilled_water_loop=chilled_water_loop,
+            hvac_op_sch=vent_availability_schedule,
+            oa_damper_sch=vent_availability_schedule,
             fan_efficiency=0.62, fan_motor_efficiency=0.9, fan_pressure_rise=4.0)
 
     elif system_type == 'VAV Gas Reheat':
@@ -5797,8 +5833,10 @@ def model_add_hvac_system(
 
         air_loop = model_add_vav_reheat(
             model, zones, heating_type='NaturalGas', reheat_type='NaturalGas',
-            chilled_water_loop=chilled_water_loop, fan_efficiency=0.62,
-            fan_motor_efficiency=0.9, fan_pressure_rise=4.0)
+            chilled_water_loop=chilled_water_loop,
+            hvac_op_sch=vent_availability_schedule,
+            oa_damper_sch=vent_availability_schedule,
+            fan_efficiency=0.62, fan_motor_efficiency=0.9, fan_pressure_rise=4.0)
 
     elif system_type == 'PVAV Reheat':
         if main_heat_fuel == 'AirSourceHeatPump':
@@ -5823,7 +5861,9 @@ def model_add_hvac_system(
         air_loop = model_add_pvav(
             model, zones,
             hot_water_loop=hot_water_loop, chilled_water_loop=chilled_water_loop,
-            heating_type=main_heat_fuel, electric_reheat=electric_reheat)
+            heating_type=main_heat_fuel, electric_reheat=electric_reheat,
+            hvac_op_sch=vent_availability_schedule,
+            oa_damper_sch=vent_availability_schedule)
 
     elif system_type == 'PVAV PFP Boxes':
         if cool_fuel == 'DistrictCooling':
@@ -5832,6 +5872,8 @@ def model_add_hvac_system(
             chilled_water_loop = None
         air_loop = model_add_pvav_pfp_boxes(
             model, zones, chilled_water_loop=chilled_water_loop,
+            hvac_op_sch=vent_availability_schedule,
+            oa_damper_sch=vent_availability_schedule,
             fan_efficiency=0.62, fan_motor_efficiency=0.9, fan_pressure_rise=4.0)
 
     elif system_type == 'VAV PFP Boxes':
@@ -5840,6 +5882,8 @@ def model_add_hvac_system(
             chilled_water_loop_cooling_type=chilled_water_loop_cooling_type)
         air_loop = model_add_vav_pfp_boxes(
             model, zones, chilled_water_loop=chilled_water_loop,
+            hvac_op_sch=vent_availability_schedule,
+            oa_damper_sch=vent_availability_schedule,
             fan_efficiency=0.62, fan_motor_efficiency=0.9, fan_pressure_rise=4.0)
 
     elif system_type == 'Water Source Heat Pumps':
