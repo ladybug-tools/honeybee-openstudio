@@ -66,11 +66,12 @@ def standard_design_sizing_temperatures():
 
 
 def model_add_hw_loop(
-        model, boiler_fuel_type, ambient_loop=None, system_name='Hot Water Loop',
-        dsgn_sup_wtr_temp=180.0, dsgn_sup_wtr_temp_delt=20.0, pump_spd_ctrl='Variable',
-        pump_tot_hd=None, boiler_draft_type=None, boiler_eff_curve_temp_eval_var=None,
-        boiler_lvg_temp_dsgn=None, boiler_out_temp_lmt=None,
-        boiler_max_plr=None, boiler_sizing_factor=None):
+    model, boiler_fuel_type, ambient_loop=None, system_name='Hot Water Loop',
+    dsgn_sup_wtr_temp=180.0, dsgn_sup_wtr_temp_delt=20.0, pump_spd_ctrl='Variable',
+    pump_tot_hd=None, boiler_draft_type=None, boiler_eff_curve_temp_eval_var=None,
+    boiler_lvg_temp_dsgn=None, boiler_out_temp_lmt=None,
+    boiler_max_plr=None, boiler_sizing_factor=None
+):
     """Create a hot water loop with a boiler, district heat, or water-to-water heat pump.
 
     Args:
@@ -230,11 +231,12 @@ def model_add_hw_loop(
 
 
 def model_add_chw_loop(
-        model, system_name='Chilled Water Loop', cooling_fuel='Electricity',
-        dsgn_sup_wtr_temp=44.0, dsgn_sup_wtr_temp_delt=10.1, chw_pumping_type=None,
-        chiller_cooling_type=None, chiller_condenser_type=None,
-        chiller_compressor_type=None, num_chillers=1,
-        condenser_water_loop=None, waterside_economizer='none'):
+    model, system_name='Chilled Water Loop', cooling_fuel='Electricity',
+    dsgn_sup_wtr_temp=44.0, dsgn_sup_wtr_temp_delt=10.1, chw_pumping_type=None,
+    chiller_cooling_type=None, chiller_condenser_type=None,
+    chiller_compressor_type=None, num_chillers=1,
+    condenser_water_loop=None, waterside_economizer='none'
+):
     """Create a chilled water loop and adds it to the model.
 
     Args:
@@ -508,12 +510,13 @@ def model_add_vsd_twr_fan_curve(model):
 
 
 def model_add_cw_loop(
-        model, system_name='Condenser Water Loop', cooling_tower_type='Open Cooling Tower',
-        cooling_tower_fan_type='Propeller or Axial',
-        cooling_tower_capacity_control='TwoSpeed Fan',
-        number_of_cells_per_tower=1, number_cooling_towers=1, use_90_1_design_sizing=True,
-        sup_wtr_temp=70.0, dsgn_sup_wtr_temp=85.0, dsgn_sup_wtr_temp_delt=10.0,
-        wet_bulb_approach=7.0, pump_spd_ctrl='Constant', pump_tot_hd=49.7):
+    model, system_name='Condenser Water Loop', cooling_tower_type='Open Cooling Tower',
+    cooling_tower_fan_type='Propeller or Axial',
+    cooling_tower_capacity_control='TwoSpeed Fan',
+    number_of_cells_per_tower=1, number_cooling_towers=1, use_90_1_design_sizing=True,
+    sup_wtr_temp=70.0, dsgn_sup_wtr_temp=85.0, dsgn_sup_wtr_temp_delt=10.0,
+    wet_bulb_approach=7.0, pump_spd_ctrl='Constant', pump_tot_hd=49.7
+):
     """Creates a condenser water loop and adds it to the model.
 
     Args:
@@ -706,10 +709,11 @@ def model_add_cw_loop(
 
 
 def model_add_hp_loop(
-        model, heating_fuel='NaturalGas', cooling_fuel='Electricity',
-        cooling_type='EvaporativeFluidCooler', system_name='Heat Pump Loop',
-        sup_wtr_high_temp=87.0, sup_wtr_low_temp=67.0,
-        dsgn_sup_wtr_temp=102.2, dsgn_sup_wtr_temp_delt=19.8):
+    model, heating_fuel='NaturalGas', cooling_fuel='Electricity',
+    cooling_type='EvaporativeFluidCooler', system_name='Heat Pump Loop',
+    sup_wtr_high_temp=87.0, sup_wtr_low_temp=67.0,
+    dsgn_sup_wtr_temp=102.2, dsgn_sup_wtr_temp_delt=19.8
+):
     """Creates a heat pump loop which has a boiler and fluid cooler.
 
     Args:
@@ -1146,10 +1150,11 @@ def model_add_district_ambient_loop(model, system_name='Ambient Loop'):
 
 
 def model_add_doas_cold_supply(
-        model, thermal_zones, system_name=None, hot_water_loop=None,
-        chilled_water_loop=None, hvac_op_sch=None, min_oa_sch=None, min_frac_oa_sch=None,
-        fan_maximum_flow_rate=None, econo_ctrl_mthd='FixedDryBulb',
-        energy_recovery=False, clg_dsgn_sup_air_temp=55.0, htg_dsgn_sup_air_temp=60.0):
+    model, thermal_zones, system_name=None, hot_water_loop=None,
+    chilled_water_loop=None, hvac_op_sch=None, min_oa_sch=None, min_frac_oa_sch=None,
+    fan_maximum_flow_rate=None, econo_ctrl_mthd='FixedDryBulb',
+    energy_recovery=False, clg_dsgn_sup_air_temp=55.0, htg_dsgn_sup_air_temp=60.0
+):
     """Creates a DOAS system with cold supply and terminal units for each zone.
 
     This is the default DOAS system for DOE prototype buildings.
@@ -1347,13 +1352,14 @@ def model_add_doas_cold_supply(
 
 
 def model_add_doas(
-        model, thermal_zones, system_name=None, doas_type='DOASCV',
-        hot_water_loop=None, chilled_water_loop=None, hvac_op_sch=None,
-        min_oa_sch=None, min_frac_oa_sch=None, fan_maximum_flow_rate=None,
-        econo_ctrl_mthd='NoEconomizer', include_exhaust_fan=True,
-        demand_control_ventilation=False, doas_control_strategy='NeutralSupplyAir',
-        clg_dsgn_sup_air_temp=60.0, htg_dsgn_sup_air_temp=70.0, energy_recovery=False,
-        heating_type=None):
+    model, thermal_zones, system_name=None, doas_type='DOASCV',
+    hot_water_loop=None, chilled_water_loop=None, hvac_op_sch=None,
+    min_oa_sch=None, min_frac_oa_sch=None, fan_maximum_flow_rate=None,
+    econo_ctrl_mthd='NoEconomizer', include_exhaust_fan=True,
+    demand_control_ventilation=False, doas_control_strategy='NeutralSupplyAir',
+    clg_dsgn_sup_air_temp=60.0, htg_dsgn_sup_air_temp=70.0, energy_recovery=False,
+    heating_type=None
+):
     """Creates a DOAS system with terminal units for each zone.
 
     Args:
@@ -1642,11 +1648,12 @@ def model_add_doas(
 
 
 def model_add_vav_reheat(
-        model, thermal_zones, system_name=None, return_plenum=None, heating_type=None,
-        reheat_type=None, hot_water_loop=None, chilled_water_loop=None,
-        hvac_op_sch=None, oa_damper_sch=None,
-        fan_efficiency=0.62, fan_motor_efficiency=0.9, fan_pressure_rise=4.0,
-        min_sys_airflow_ratio=0.3, vav_sizing_option='Coincident', econo_ctrl_mthd=None):
+    model, thermal_zones, system_name=None, return_plenum=None, heating_type=None,
+    reheat_type=None, hot_water_loop=None, chilled_water_loop=None,
+    hvac_op_sch=None, oa_damper_sch=None,
+    fan_efficiency=0.62, fan_motor_efficiency=0.9, fan_pressure_rise=4.0,
+    min_sys_airflow_ratio=0.3, vav_sizing_option='Coincident', econo_ctrl_mthd=None
+):
     """Creates a VAV system and adds it to the model.
 
     Args:
@@ -1858,9 +1865,10 @@ def model_add_vav_reheat(
 
 
 def model_add_vav_pfp_boxes(
-        model, thermal_zones, system_name=None, chilled_water_loop=None,
-        hvac_op_sch=None, oa_damper_sch=None,
-        fan_efficiency=0.62, fan_motor_efficiency=0.9, fan_pressure_rise=4.0):
+    model, thermal_zones, system_name=None, chilled_water_loop=None,
+    hvac_op_sch=None, oa_damper_sch=None,
+    fan_efficiency=0.62, fan_motor_efficiency=0.9, fan_pressure_rise=4.0
+):
     """Creates a VAV system with parallel fan powered boxes and adds it to the model.
 
     Args:
@@ -1971,10 +1979,11 @@ def model_add_vav_pfp_boxes(
 
 
 def model_add_pvav(
-        model, thermal_zones, system_name=None, return_plenum=None,
-        hot_water_loop=None, chilled_water_loop=None, heating_type=None,
-        electric_reheat=False, hvac_op_sch=None, oa_damper_sch=None,
-        econo_ctrl_mthd=None):
+    model, thermal_zones, system_name=None, return_plenum=None,
+    hot_water_loop=None, chilled_water_loop=None, heating_type=None,
+    electric_reheat=False, hvac_op_sch=None, oa_damper_sch=None,
+    econo_ctrl_mthd=None
+):
     """Creates a packaged VAV system and adds it to the model.
 
     Args:
@@ -2150,9 +2159,10 @@ def model_add_pvav(
 
 
 def model_add_pvav_pfp_boxes(
-        model, thermal_zones, system_name=None, chilled_water_loop=None,
-        hvac_op_sch=None, oa_damper_sch=None,
-        fan_efficiency=0.62, fan_motor_efficiency=0.9, fan_pressure_rise=4.0):
+    model, thermal_zones, system_name=None, chilled_water_loop=None,
+    hvac_op_sch=None, oa_damper_sch=None,
+    fan_efficiency=0.62, fan_motor_efficiency=0.9, fan_pressure_rise=4.0
+):
     """Creates a packaged VAV system with parallel fan powered boxes.
 
     Args:
@@ -2270,10 +2280,11 @@ def model_add_pvav_pfp_boxes(
 
 
 def model_add_psz_ac(
-        model, thermal_zones, system_name=None, cooling_type='Single Speed DX AC',
-        chilled_water_loop=None, hot_water_loop=None, heating_type=None,
-        supplemental_heating_type=None, fan_location='DrawThrough',
-        fan_type='ConstantVolume', hvac_op_sch=None, oa_damper_sch=None):
+    model, thermal_zones, system_name=None, cooling_type='Single Speed DX AC',
+    chilled_water_loop=None, hot_water_loop=None, heating_type=None,
+    supplemental_heating_type=None, fan_location='DrawThrough',
+    fan_type='ConstantVolume', hvac_op_sch=None, oa_damper_sch=None
+):
     """Creates a PSZ-AC system for each zone and adds it to the model.
 
     Args:
@@ -2524,10 +2535,11 @@ def model_add_psz_ac(
 
 
 def model_add_psz_vav(
-        model, thermal_zones, system_name=None, heating_type=None,
-        cooling_type='AirCooled', supplemental_heating_type=None, hvac_op_sch=None,
-        fan_type='VAV_System_Fan', oa_damper_sch=None, hot_water_loop=None,
-        chilled_water_loop=None, minimum_volume_setpoint=None):
+    model, thermal_zones, system_name=None, heating_type=None,
+    cooling_type='AirCooled', supplemental_heating_type=None, hvac_op_sch=None,
+    fan_type='VAV_System_Fan', oa_damper_sch=None, hot_water_loop=None,
+    chilled_water_loop=None, minimum_volume_setpoint=None
+):
     """Creates a packaged single zone VAV system for each zone.
 
     Args:
@@ -2702,9 +2714,9 @@ def model_add_psz_vav(
 
 
 def model_add_minisplit_hp(
-        model, thermal_zones,
-        cooling_type='Two Speed DX AC', heating_type='Single Speed DX',
-        hvac_op_sch=None):
+    model, thermal_zones, cooling_type='Two Speed DX AC', heating_type='Single Speed DX',
+    hvac_op_sch=None
+):
     """Creates a minisplit heatpump system for each zone and adds it to the model.
 
     Args:
@@ -2826,8 +2838,9 @@ def model_add_minisplit_hp(
 
 
 def model_add_ptac(
-        model, thermal_zones, cooling_type='Two Speed DX AC', heating_type='Gas',
-        hot_water_loop=None, fan_type='Cycling', ventilation=True):
+    model, thermal_zones, cooling_type='Two Speed DX AC', heating_type='Gas',
+    hot_water_loop=None, fan_type='Cycling', ventilation=True
+):
     """Creates a PTAC system for each zone and adds it to the model.
 
     Args:
@@ -3022,10 +3035,11 @@ def model_add_pthp(model, thermal_zones, fan_type='Cycling', ventilation=True):
 
 
 def model_add_unitheater(
-        model, thermal_zones, hvac_op_sch=None, fan_control_type='ConstantVolume',
-        fan_pressure_rise=0.2, heating_type=None, hot_water_loop=None,
-        rated_inlet_water_temperature=180.0, rated_outlet_water_temperature=160.0,
-        rated_inlet_air_temperature=60.0, rated_outlet_air_temperature=104.0):
+    model, thermal_zones, hvac_op_sch=None, fan_control_type='ConstantVolume',
+    fan_pressure_rise=0.2, heating_type=None, hot_water_loop=None,
+    rated_inlet_water_temperature=180.0, rated_outlet_water_temperature=160.0,
+    rated_inlet_air_temperature=60.0, rated_outlet_air_temperature=104.0
+):
     """Creates a unit heater for each zone and adds it to the model.
 
     Args:
@@ -3427,8 +3441,9 @@ def model_add_vrf(model, thermal_zones, ventilation=False):
 
 
 def model_add_four_pipe_fan_coil(
-        model, thermal_zones, chilled_water_loop, hot_water_loop=None,
-        ventilation=False, capacity_control_method='CyclingFan'):
+    model, thermal_zones, chilled_water_loop, hot_water_loop=None,
+    ventilation=False, capacity_control_method='CyclingFan'
+):
     """Adds four pipe fan coil units to each zone.
 
     Args:
@@ -3502,8 +3517,9 @@ def model_add_four_pipe_fan_coil(
 
 
 def model_add_high_temp_radiant(
-        model, thermal_zones, heating_type='NaturalGas',
-        combustion_efficiency=0.8, control_type='MeanAirTemperature'):
+    model, thermal_zones, heating_type='NaturalGas',
+    combustion_efficiency=0.8, control_type='MeanAirTemperature'
+):
     """Creates a high temp radiant heater for each zone and adds it to the model.
 
     Args:
@@ -3559,22 +3575,23 @@ def model_add_high_temp_radiant(
 
 
 def model_add_low_temp_radiant(
-        model, thermal_zones, hot_water_loop, chilled_water_loop,
-        plant_supply_water_temperature_control=False,
-        plant_supply_water_temperature_control_strategy='outdoor_air',
-        hwsp_at_oat_low=120.0, hw_oat_low=55.0, hwsp_at_oat_high=80.0, hw_oat_high=70.0,
-        chwsp_at_oat_low=70.0, chw_oat_low=65.0, chwsp_at_oat_high=55.0, chw_oat_high=75.0,
-        radiant_type='floor', radiant_temperature_control_type='SurfaceFaceTemperature',
-        radiant_setpoint_control_type='ZeroFlowPower',
-        include_carpet=True, carpet_thickness_in=0.25,
-        control_strategy='proportional_control',
-        use_zone_occupancy_for_control=True, occupied_percentage_threshold=0.10,
-        model_occ_hr_start=6.0, model_occ_hr_end=18.0,
-        proportional_gain=0.3, switch_over_time=24.0,
-        slab_sp_at_oat_low=73, slab_oat_low=65,
-        slab_sp_at_oat_high=68, slab_oat_high=80,
-        radiant_availability_type='precool', radiant_lockout=False,
-        radiant_lockout_start_time=12.0, radiant_lockout_end_time=20.0):
+    model, thermal_zones, hot_water_loop, chilled_water_loop,
+    plant_supply_water_temperature_control=False,
+    plant_supply_water_temperature_control_strategy='outdoor_air',
+    hwsp_at_oat_low=120.0, hw_oat_low=55.0, hwsp_at_oat_high=80.0, hw_oat_high=70.0,
+    chwsp_at_oat_low=70.0, chw_oat_low=65.0, chwsp_at_oat_high=55.0, chw_oat_high=75.0,
+    radiant_type='floor', radiant_temperature_control_type='SurfaceFaceTemperature',
+    radiant_setpoint_control_type='ZeroFlowPower',
+    include_carpet=True, carpet_thickness_in=0.25,
+    control_strategy='proportional_control',
+    use_zone_occupancy_for_control=True, occupied_percentage_threshold=0.10,
+    model_occ_hr_start=6.0, model_occ_hr_end=18.0,
+    proportional_gain=0.3, switch_over_time=24.0,
+    slab_sp_at_oat_low=73, slab_oat_low=65,
+    slab_sp_at_oat_high=68, slab_oat_high=80,
+    radiant_availability_type='precool', radiant_lockout=False,
+    radiant_lockout_start_time=12.0, radiant_lockout_end_time=20.0
+):
     """Adds low temperature radiant loop systems to each zone.
 
     Args:
@@ -4267,8 +4284,9 @@ def model_add_window_ac(model, thermal_zones):
 
 
 def model_add_furnace_central_ac(
-        model, thermal_zones, heating=True, cooling=False, ventilation=False,
-        heating_type='NaturalGas'):
+    model, thermal_zones, heating=True, cooling=False, ventilation=False,
+    heating_type='NaturalGas'
+):
     """Adds a forced air furnace or central AC to each zone.
 
     Default is a forced air furnace without outdoor air. Code adapted from.
@@ -4421,7 +4439,8 @@ def model_add_furnace_central_ac(
 
 
 def model_add_central_air_source_heat_pump(
-        model, thermal_zones, heating=True, cooling=True, ventilation=False):
+    model, thermal_zones, heating=True, cooling=True, ventilation=False
+):
     """Adds an air source heat pump to each zone. Code adapted from.
 
     https://github.com/NREL/OpenStudio-BEopt/blob/master/measures/
@@ -4771,7 +4790,8 @@ def model_add_residential_ventilator(model, thermal_zones):
 
 
 def model_add_waterside_economizer(
-        model, chilled_water_loop, condenser_water_loop, integrated=True):
+    model, chilled_water_loop, condenser_water_loop, integrated=True
+):
     """Adds a waterside economizer to the chilled water and condenser loop.
 
     Args:
@@ -5088,9 +5108,10 @@ def model_add_zone_heat_cool_request_count_program(model, thermal_zones):
 
 
 def model_add_plant_supply_water_temperature_control(
-        model, plant_water_loop, control_strategy='outdoor_air',
-        sp_at_oat_low=None, oat_low=None, sp_at_oat_high=None, oat_high=None,
-        thermal_zones=()):
+    model, plant_water_loop, control_strategy='outdoor_air',
+    sp_at_oat_low=None, oat_low=None, sp_at_oat_high=None, oat_high=None,
+    thermal_zones=()
+):
     """Adds supply water temperature control on specified plant water loops.
 
     Args:
@@ -5282,7 +5303,8 @@ def model_add_plant_supply_water_temperature_control(
 
 
 def model_get_or_add_chilled_water_loop(
-        model, cool_fuel, chilled_water_loop_cooling_type='WaterCooled'):
+    model, cool_fuel, chilled_water_loop_cooling_type='WaterCooled'
+):
     """Get existing chilled water loop or add a new one if there isn't one already.
 
     Args:
@@ -5331,7 +5353,8 @@ def model_get_or_add_chilled_water_loop(
 
 
 def model_get_or_add_hot_water_loop(
-        model, heat_fuel, hot_water_loop_type='HighTemperature'):
+    model, heat_fuel, hot_water_loop_type='HighTemperature'
+):
     """Get existing hot water loop or add a new one if there isn't one already.
 
     Args:
