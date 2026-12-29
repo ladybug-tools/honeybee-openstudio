@@ -5418,12 +5418,13 @@ def model_get_or_add_heat_pump_loop(
 
 
 def model_add_hvac_system(
-        model, system_type, main_heat_fuel, zone_heat_fuel, cool_fuel, zones,
-        hot_water_loop_type='HighTemperature',
-        chilled_water_loop_cooling_type='WaterCooled',
-        heat_pump_loop_cooling_type='EvaporativeFluidCooler',
-        air_loop_heating_type='Water', air_loop_cooling_type='Water',
-        zone_equipment_ventilation=True, fan_coil_capacity_control_method='CyclingFan'):
+    model, system_type, main_heat_fuel, zone_heat_fuel, cool_fuel, zones,
+    hot_water_loop_type='HighTemperature',
+    chilled_water_loop_cooling_type='WaterCooled',
+    heat_pump_loop_cooling_type='EvaporativeFluidCooler',
+    air_loop_heating_type='Water', air_loop_cooling_type='Water',
+    zone_equipment_ventilation=True, fan_coil_capacity_control_method='CyclingFan'
+):
     """Add the a system type to the zones based on the specified template.
 
     For multi-zone system types, add one system per story.

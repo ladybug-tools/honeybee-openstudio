@@ -159,12 +159,30 @@ def simulation_control_to_openstudio(control, os_model):
         control: A Honeybee-energy SimulationControl to be translated to OpenStudio.
         os_model: The OpenStudio Model object.
     """
+    # edit the simulation control
     os_sim_control = os_model.getSimulationControl()
     os_sim_control.setDoZoneSizingCalculation(control.do_zone_sizing)
     os_sim_control.setDoSystemSizingCalculation(control.do_system_sizing)
     os_sim_control.setDoPlantSizingCalculation(control.do_plant_sizing)
     os_sim_control.setRunSimulationforWeatherFileRunPeriods(control.run_for_run_periods)
     os_sim_control.setRunSimulationforSizingPeriods(control.run_for_sizing_periods)
+    # edit the warmup convergences and tolerances if they are specified
+    if control.loads_convergence_tolerance:
+        os_sim_control.setLoadsConvergenceToleranceValue(
+            control.loads_convergence_tolerance
+        )
+    if control.temperature_convergence_tolerance:
+        os_sim_control.setTemperatureConvergenceToleranceValue(
+            control.temperature_convergence_tolerance
+        )
+    if control.maximum_warmup_days:
+        os_sim_control.setMaximumNumberofWarmupDays(
+            control.maximum_warmup_days
+        )
+    if control.minimum_warmup_days:
+        os_sim_control.setMinimumNumberofWarmupDays(
+            control.minimum_warmup_days
+        )
     return os_sim_control
 
 
