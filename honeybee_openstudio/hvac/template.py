@@ -31,6 +31,7 @@ from honeybee_openstudio.openstudio import openstudio, openstudio_model, \
 from .standards.hvac_systems import model_add_hvac_system, model_add_low_temp_radiant, \
     model_get_or_add_chilled_water_loop, model_add_hw_loop, model_add_chw_loop, \
     model_add_cw_loop, model_get_or_add_ambient_water_loop, model_add_zone_erv
+from .standards.hvac_systems import model_add_psz_ac
 from .standards.thermal_zone import thermal_zone_get_outdoor_airflow_rate
 
 
@@ -865,6 +866,26 @@ def template_hvac_to_openstudio(hvac, os_zones, os_model):
         elif equip == 'PSZAC_DCW':
             air_loop = model_add_hvac_system(os_model, 'PSZ-AC', None, None,
                                              'DistrictCooling', cooled_zones)
+
+        elif equip in ('PSZAC_Chiller_Boiler', 'PSZAC_Chiller_ElectricCoil'):
+            boiler = equip == 'PSZAC_Chiller_Boiler'
+            if system_zones:
+                # Share plants within this template, separate from district loops.
+                name = clean_ep_string(hvac.display_name)
+                chw = model_add_chw_loop(
+                    os_model, system_name=name + ' Chilled Water Loop',
+                    chw_pumping_type='const_pri', chiller_cooling_type='AirCooled')
+                hw = model_add_hw_loop(
+                    os_model, 'NaturalGas', system_name=name + ' Hot Water Loop'
+                ) if boiler else None
+                air_loop = model_add_psz_ac(
+                    os_model, system_zones, chilled_water_loop=chw, hot_water_loop=hw,
+                    heating_type='Water' if boiler else 'Electricity',
+                    cooling_type='Water', fan_type='ConstantVolume')
+            if heated_only_zones:
+                fuel = 'NaturalGas' if boiler else 'Electricity'
+                model_add_hvac_system(os_model, 'Baseboards', fuel, None, None,
+                                      heated_only_zones)
 
         elif equip == 'PSZHP':
             air_loop = model_add_hvac_system(os_model, 'PSZ-HP', 'Electricity', None,
